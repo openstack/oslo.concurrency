@@ -29,6 +29,7 @@ from oslotest import base as test_base
 
 from oslo_concurrency.fixture import lockutils as fixtures
 from oslo_concurrency import lockutils
+from oslo_config import cfg
 from oslo_config import fixture as config
 
 
@@ -197,6 +198,19 @@ class LockTestCase(test_base.BaseTestCase):
             return inner_lock()
 
         self.assertEqual(sentinel, outer_lock())
+
+    def test_external_lock_without_lock_path(self):
+        """A missing lock_path is reported against its option group."""
+        self.config(lock_path=None, group='oslo_concurrency')
+
+        exc = self.assertRaises(
+            cfg.RequiredOptError, lockutils.external_lock, 'testlock'
+        )
+        self.assertEqual('lock_path', exc.opt_name)
+        self.assertEqual(
+            'value required for option lock_path in group [oslo_concurrency]',
+            str(exc),
+        )
 
     def _do_test_lock_externally(self):
         """We can lock across multiple processes."""
